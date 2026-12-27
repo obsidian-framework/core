@@ -238,6 +238,7 @@ public class BaseController
     protected String render(String template, Map<String, Object> model)
     {
         Map<String, Object> merged = new HashMap<>(TemplateManager.getGlobals());
+        if (RequestContext.get() != null) merged.put("flashes", collectFlashes(RequestContext.get()));
         if (model != null) merged.putAll(model);
 
         try {

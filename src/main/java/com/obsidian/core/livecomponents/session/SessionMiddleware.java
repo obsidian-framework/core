@@ -5,6 +5,7 @@ import com.obsidian.core.http.RequestContext;
 import com.obsidian.core.http.ResponseContext;
 import spark.Request;
 import spark.Response;
+import spark.Session;
 
 /**
  * Middleware that sets the session and request in their respective thread-local contexts.
@@ -13,8 +14,12 @@ import spark.Response;
  */
 public class SessionMiddleware implements Middleware
 {
+    /** Lifetime in seconds of a session nobody signed in with */
+    private static final int ANONYMOUS_LIFETIME = 30 * 60;
+
     /**
      * Handles the request by storing the session and request in thread-local contexts.
+     * A session opened here ends when idle, or robots and API clients without cookies would pile them up forever.
      *
      * @param req HTTP request
      * @param res HTTP response
@@ -24,7 +29,9 @@ public class SessionMiddleware implements Middleware
     public void handle(Request req, Response res) throws Exception
     {
         try {
-            SessionContext.set(req.session(true));
+            Session session = req.session(true);
+            if (session.isNew() && session.maxInactiveInterval() <= 0) session.maxInactiveInterval(ANONYMOUS_LIFETIME);
+            SessionContext.set(session);
             RequestContext.set(req);
             ResponseContext.set(res);
         } catch (Exception e) {

@@ -307,12 +307,15 @@ public class DB
     /**
      * Executes {@code task} inside a transaction.
      * Rolls back and rethrows on any exception.
+     * Inside another transaction, {@code task} joins it: only the outer one commits or rolls back.
      *
      * @param task callable to execute
      * @return the task's return value
      */
     public <T> T executeWithTransaction(Callable<T> task)
     {
+        if (inTransaction()) return join(task);
+
         boolean created = false;
         try {
             if (!hasConnection()) {
@@ -341,6 +344,38 @@ public class DB
             if (created && hasConnection()) {
                 closeConnection();
             }
+        }
+    }
+
+    /**
+     * Returns {@code true} if the current thread is already inside a transaction.
+     *
+     * @return {@code true} if a transaction is open
+     */
+    private static boolean inTransaction()
+    {
+        if (!hasConnection()) return false;
+        try {
+            return !threadConnection.get().getAutoCommit();
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Executes {@code task} inside the transaction already open, which decides what happens to it.
+     *
+     * @param task callable to execute
+     * @return the task's return value
+     */
+    private static <T> T join(Callable<T> task)
+    {
+        try {
+            return task.call();
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 

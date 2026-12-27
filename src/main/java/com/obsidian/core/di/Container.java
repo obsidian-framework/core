@@ -125,24 +125,25 @@ public class Container
     }
 
     /**
-     * Injects dependencies into @Inject-annotated fields of an existing instance.
+     * Injects dependencies into @Inject-annotated fields of an existing instance, inherited ones included.
      * Useful for classes not managed by the container (e.g. Seeders).
      *
      * @param instance Instance to inject into
      */
     public static void injectFields(Object instance)
     {
-        Class<?> clazz = instance.getClass();
-        for (Field field : clazz.getDeclaredFields()) {
-            if (!field.isAnnotationPresent(Inject.class)) continue;
-            try {
-                field.setAccessible(true);
-                Object dependency = resolve(field.getType());
-                field.set(instance, dependency);
-            } catch (Exception e) {
-                throw new RuntimeException(
-                        "Failed to inject field '" + field.getName() + "' in " + clazz.getSimpleName(), e
-                );
+        for (Class<?> clazz = instance.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass()) {
+            for (Field field : clazz.getDeclaredFields()) {
+                if (!field.isAnnotationPresent(Inject.class)) continue;
+                try {
+                    field.setAccessible(true);
+                    Object dependency = resolve(field.getType());
+                    field.set(instance, dependency);
+                } catch (Exception e) {
+                    throw new RuntimeException(
+                            "Failed to inject field '" + field.getName() + "' in " + clazz.getSimpleName(), e
+                    );
+                }
             }
         }
     }
