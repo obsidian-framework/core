@@ -9,8 +9,8 @@ import java.lang.annotation.Target;
  * Marks a {@link State}-annotated field as server-only.
  *
  * Fields annotated with {@code @ServerOnly} are included in renders
- * but are never hydrated from client-supplied state, preventing
- * clients from forging sensitive values (userId, isAdmin, price, etc.).
+ * but are never sent to the client nor updated from it, preventing
+ * clients from reading or forging sensitive values (userId, isAdmin, price, etc.).
  */
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)

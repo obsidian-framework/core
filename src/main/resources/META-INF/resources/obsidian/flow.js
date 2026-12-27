@@ -197,7 +197,8 @@ class ObsidianFlow
             const url = action.split('?')[0] + (params ? '?' + params : '');
             this.navigate(url);
         } else {
-            this.navigate(action, { method: 'POST', body: formData });
+            const multipart = (submitter?.formEnctype || form.enctype) === 'multipart/form-data';
+            this.navigate(action, { method: 'POST', body: multipart ? formData : new URLSearchParams(formData) });
         }
     }
 

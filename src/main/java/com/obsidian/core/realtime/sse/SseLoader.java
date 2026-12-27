@@ -1,7 +1,9 @@
 package com.obsidian.core.realtime.sse;
 
 import com.obsidian.core.routing.Route;
+import com.obsidian.core.routing.RouteLoader;
 import com.obsidian.core.routing.methods.SSE;
+import com.obsidian.core.security.role.RoleChecker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import spark.Request;
@@ -70,8 +72,10 @@ public class SseLoader
         String name = annotation.name();
 
         Route.registerNamedRoute(name, path);
+        RouteLoader.registerAccessIfPresent(controller.getClass(), method, path);
 
         get(path, (req, res) -> {
+            RoleChecker.checkAccess(req, res);
             configureSseResponse(res);
             return invokeMethod(controller, method, req, res);
         });

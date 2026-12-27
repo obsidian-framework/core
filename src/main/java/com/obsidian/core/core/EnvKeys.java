@@ -27,6 +27,7 @@ public final class EnvKeys
     public static final String CACHE_DRIVER = "CACHE_DRIVER";
 
     // Storage
+    public static final String STATIC_PATHS = "STATIC_PATHS";
     public static final String STORAGE_LOCAL_ROOT = "STORAGE_LOCAL_ROOT";
     public static final String STORAGE_LOCAL_URL  = "STORAGE_LOCAL_URL";
     public static final String STORAGE_DISK       = "STORAGE_DISK";

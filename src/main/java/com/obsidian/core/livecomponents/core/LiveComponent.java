@@ -1,5 +1,6 @@
 package com.obsidian.core.livecomponents.core;
 
+import com.obsidian.core.livecomponents.annotations.ServerOnly;
 import com.obsidian.core.livecomponents.annotations.State;
 import com.obsidian.core.livecomponents.ComponentException;
 import io.pebbletemplates.pebble.PebbleEngine;
@@ -9,6 +10,7 @@ import spark.Request;
 import java.io.StringWriter;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +28,7 @@ public abstract class LiveComponent
 
     /** Unique component identifier, included in state. */
     @State
+    @ServerOnly
     protected String _id;
 
     /** Current HTTP request — transient, not serialized in state. */
@@ -177,7 +180,7 @@ public abstract class LiveComponent
         for (Field field : getStateFields(this.getClass())) {
             try {
                 // Never hydrate server-only fields from client-supplied state
-                if (field.isAnnotationPresent(com.obsidian.core.livecomponents.annotations.ServerOnly.class)) {
+                if (field.isAnnotationPresent(ServerOnly.class)) {
                     continue;
                 }
                 Object value = state.get(field.getName());
@@ -238,6 +241,9 @@ public abstract class LiveComponent
     public void updateField(String fieldName, Object value) {
         try {
             Field field = findField(this.getClass(), fieldName);
+            if (field != null && field.isAnnotationPresent(ServerOnly.class)) {
+                throw new ComponentException("Field '" + fieldName + "' is server-only and cannot be updated from the client");
+            }
             if (field != null && field.isAnnotationPresent(State.class)) {
                 field.setAccessible(true);
                 field.set(this, ValueConverter.convert(value, field.getType()));
@@ -279,4 +285,39 @@ public abstract class LiveComponent
 
     public String getId() { return _id; }
     public Map<String, Object> getStateSnapshot() { return stateSnapshot; }
+
+    /**
+     * Returns the part of the state that can be sent to the client.
+     * Server-only fields and anything else than plain values (models, DTOs, services) are left out.
+     *
+     * @return State safe to serialize
+     */
+    public Map<String, Object> getClientState()
+    {
+        Map<String, Object> clientState = new HashMap<>();
+
+        for (Field field : getStateFields(this.getClass())) {
+            if (field.isAnnotationPresent(ServerOnly.class)) continue;
+
+            Object value = stateSnapshot.get(field.getName());
+            if (isPlainValue(value)) clientState.put(field.getName(), value);
+        }
+
+        return clientState;
+    }
+
+    /**
+     * Checks that a value only holds strings, numbers, booleans, enums, or lists and maps of them.
+     *
+     * @param value Value to check
+     * @return true if the value is safe to serialize
+     */
+    private static boolean isPlainValue(Object value)
+    {
+        if (value == null || value instanceof String || value instanceof Number) return true;
+        if (value instanceof Boolean || value instanceof Character || value instanceof Enum<?>) return true;
+        if (value instanceof Collection<?> items) return items.stream().allMatch(LiveComponent::isPlainValue);
+        if (value instanceof Map<?, ?> map) return map.values().stream().allMatch(LiveComponent::isPlainValue);
+        return false;
+    }
 }

@@ -3,6 +3,7 @@ package com.obsidian.core.database;
 import com.obsidian.core.core.EnvKeys;
 import com.obsidian.core.core.EnvLoader;
 import com.obsidian.core.core.Obsidian;
+import com.obsidian.core.database.orm.query.grammar.GrammarFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,6 +25,8 @@ public class DatabaseLoader
         EnvLoader env = Obsidian.loadConfigAndEnv();
 
         DatabaseType dbType = DatabaseType.fromString(env.get(EnvKeys.DB_TYPE));
+
+        GrammarFactory.initialize(dbType.value());
 
         switch (dbType)
         {

@@ -150,7 +150,7 @@ public class RouteLoader
      * @param method Controller method
      * @param path Route path (already prefixed)
      */
-    private static void registerAccessIfPresent(Class<?> controllerClass, Method method, String path)
+    public static void registerAccessIfPresent(Class<?> controllerClass, Method method, String path)
     {
         if (method.isAnnotationPresent(Bearer.class)) {
             RoleChecker.registerTokenRequired(path);
