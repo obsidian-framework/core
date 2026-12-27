@@ -164,8 +164,18 @@ class AuthTest
     @Test
     void isLogged_sessionWithLogged_returnsTrue() {
         sessionAttrs.put(SessionKeys.LOGGED, true);
+        sessionAttrs.put(SessionKeys.USER_ID, 1L);
+        when(userService.loadById(1L)).thenReturn(mock(UserDetails.class));
 
         assertTrue(Auth.isLogged());
+    }
+
+    @Test
+    void isLogged_deletedAccount_returnsFalse() {
+        sessionAttrs.put(SessionKeys.LOGGED, true);
+        sessionAttrs.put(SessionKeys.USER_ID, 1L);
+
+        assertFalse(Auth.isLogged());
     }
 
     @Test

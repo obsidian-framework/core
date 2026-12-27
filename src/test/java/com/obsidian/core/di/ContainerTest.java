@@ -355,4 +355,21 @@ class ContainerTest
         // PlainNoArg has neither annotation; instantiate should still work.
         assertDoesNotThrow(() -> Container.instantiate(PlainNoArg.class, PlainNoArg.class));
     }
+
+    static class ParentWithField {
+        @Inject PlainNoArg inherited;
+    }
+
+    static class ChildOfParentWithField extends ParentWithField {}
+
+    @Test
+    void injectFields_fillsInheritedFields() {
+        PlainNoArg dependency = new PlainNoArg();
+        Container.singleton(PlainNoArg.class, dependency);
+        ChildOfParentWithField child = new ChildOfParentWithField();
+
+        Container.injectFields(child);
+
+        assertSame(dependency, child.inherited);
+    }
 }

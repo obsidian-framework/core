@@ -141,7 +141,7 @@ public final class Auth
     }
 
     /**
-     * Checks if user is logged in.
+     * Checks if user is logged in. A session whose account no longer exists is not.
      *
      * @return true if authenticated, false otherwise
      */
@@ -149,7 +149,7 @@ public final class Auth
     {
         Session session = RequestContext.get().session(false);
         if (session == null) return false;
-        return Boolean.TRUE.equals(session.attribute(SessionKeys.LOGGED));
+        return Boolean.TRUE.equals(session.attribute(SessionKeys.LOGGED)) && user() != null;
     }
 
     /**

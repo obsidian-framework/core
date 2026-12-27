@@ -132,6 +132,27 @@ class DBTest {
         assertEquals("OK", result);
     }
 
+    @Test @Order(25)
+    void testNestedTransactionJoinsTheOuterOne() {
+        assertThrows(RuntimeException.class, () -> DB.withTransaction(() -> {
+            DB.withTransaction(() -> {
+                DB.exec("INSERT INTO users (name, email) VALUES (?, ?)", "Inner", "inner@example.com");
+                return true;
+            });
+            throw new IllegalStateException("outer fails");
+        }));
+        assertNull(DB.firstRow("SELECT * FROM users WHERE name = ?", "Inner"));
+    }
+
+    @Test @Order(26)
+    void testNestedTransactionCommitsWithTheOuterOne() {
+        DB.withTransaction(() -> DB.withTransaction(() -> {
+            DB.exec("INSERT INTO users (name, email) VALUES (?, ?)", "Inner", "inner@example.com");
+            return true;
+        }));
+        assertNotNull(DB.firstRow("SELECT * FROM users WHERE name = ?", "Inner"));
+    }
+
     // ─── ERROR HANDLING ──────────────────────────────────────
 
     @Test @Order(30)

@@ -13,7 +13,6 @@ import com.obsidian.core.realtime.websocket.WebSocketLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
 
 import static com.obsidian.core.http.controller.BaseController.*;
 import static com.obsidian.core.template.TemplateManager.setGlobal;
@@ -75,8 +74,6 @@ public class WebServer
             setGlobal("response", res);
             setGlobal("isLogged", isLogged());
             if (isLogged()) setGlobal("loggedUser", getLoggedUser());
-            Map<String, String> flashes = collectFlashes(req);
-            setGlobal("flashes", flashes);
 
             ControllerLoader.loadAdvicesControllers(req, res);
             RoleChecker.checkAccess(req, res);

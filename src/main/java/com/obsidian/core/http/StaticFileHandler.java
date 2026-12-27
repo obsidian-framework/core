@@ -17,6 +17,8 @@ public class StaticFileHandler
             "favicon.ico", "favicon.svg", "favicon.png", "apple-touch-icon.png", "site.webmanifest", "manifest.json"
     );
 
+    private static volatile long maxAge = 0;
+
     private final Set<String> allowedPaths;
     private final StaticFilesConfiguration files = StaticFilesConfiguration.create();
 
@@ -45,6 +47,15 @@ public class StaticFileHandler
     }
 
     /**
+     * Sets how long browsers keep the static files. Off by default.
+     *
+     * @param seconds Lifetime in seconds, 0 to send no Cache-Control header
+     */
+    public static void setMaxAge(long seconds) {
+        maxAge = seconds;
+    }
+
+    /**
      * Serves the requested file when its path is public.
      *
      * @param req HTTP request
@@ -59,7 +70,11 @@ public class StaticFileHandler
         if (!"GET".equals(method) && !"HEAD".equals(method)) return false;
         if (!isPublic(req.raw().getPathInfo())) return false;
 
-        return files.consume(req.raw(), res.raw());
+        if (maxAge > 0) res.header("Cache-Control", "public, max-age=" + maxAge);
+        if (files.consume(req.raw(), res.raw())) return true;
+
+        if (maxAge > 0) res.raw().setHeader("Cache-Control", null);
+        return false;
     }
 
     /**
