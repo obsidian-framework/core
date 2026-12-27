@@ -144,7 +144,7 @@ public class ComponentManager
                     }
                     // Merge event metadata into a normal success response
                     String html = component.render(pebbleEngine);
-                    ComponentResponse merged = ComponentResponse.success(html, component.getStateSnapshot());
+                    ComponentResponse merged = ComponentResponse.success(html, component.getClientState());
                     if (actionResult.getEvent() != null) {
                         merged.setEvent(actionResult.getEvent());
                         merged.setEventPayload(actionResult.getEventPayload());
@@ -153,7 +153,7 @@ public class ComponentManager
                 }
 
                 String html = component.render(pebbleEngine);
-                return ComponentResponse.success(html, component.getStateSnapshot());
+                return ComponentResponse.success(html, component.getClientState());
             }
 
         } catch (Exception e) {

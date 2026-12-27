@@ -14,12 +14,15 @@ import com.obsidian.core.http.middleware.annotations.Before;
 import com.obsidian.core.http.middleware.MiddlewareManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import spark.HaltException;
 import spark.Request;
 import spark.Response;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+
+import static spark.Spark.halt;
 
 /**
  * Creates Spark route handlers with middleware, CSRF protection, and error handling.
@@ -55,8 +58,11 @@ public class RouteHandler
 
                 result = invokeMethod(controller, method, req, res);
 
+            } catch (HaltException e) {
+                throw e;
             } catch (InvocationTargetException e) {
                 Throwable cause = e.getCause();
+                if (cause instanceof HaltException halt) throw halt;
                 result = ErrorHandler.handle(cause, req, res);
             } catch (Exception e) {
                 result = ErrorHandler.handle(e, req, res);
@@ -109,8 +115,7 @@ public class RouteHandler
                     req.session().attribute(SessionKeys.FLASH_ERROR, "Invalid security token. Please try again.");
                 }
 
-                res.status(403);
-                throw new SecurityException("CSRF token validation failed");
+                halt(403, "Invalid security token. Please try again.");
             }
         }
     }

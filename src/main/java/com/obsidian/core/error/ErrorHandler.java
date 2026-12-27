@@ -16,10 +16,8 @@ public class ErrorHandler
     /** Logger instance */
     private static final Logger logger = LoggerFactory.getLogger(ErrorHandler.class);
 
-    /** Debug mode flag — true if ENVIRONMENT != production */
-    private static boolean debugMode = !"production".equalsIgnoreCase(
-            EnvLoader.getInstance().get(EnvKeys.ENVIRONMENT, "dev")
-    );
+    /** Debug mode flag — true only if ENVIRONMENT is dev, development or local */
+    private static boolean debugMode = ErrorHandlerConfig.isDevelopment(EnvLoader.getInstance().get(EnvKeys.ENVIRONMENT));
 
     /**
      * Sets debug mode.

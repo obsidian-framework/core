@@ -72,6 +72,7 @@ public class HasManyThrough<T extends Model> implements Relation<T> {
         // JOIN through ON through.secondLocalKey = related.secondKey
         // WHERE through.firstKey = ?
         return Model.query(relatedClass)
+                .select(relatedTable + ".*")
                 .join(throughTable,
                         throughTable + "." + secondLocalKey, "=",
                         relatedTable + "." + secondKey)

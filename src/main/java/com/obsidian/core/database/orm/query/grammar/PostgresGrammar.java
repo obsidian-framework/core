@@ -124,7 +124,7 @@ public class PostgresGrammar implements Grammar
     }
 
     /**
-     * Compiles a PostgreSQL INSERT with {@code RETURNING id} for key retrieval.
+     * Compiles a PostgreSQL INSERT. The JDBC driver adds the RETURNING clause when generated keys are requested.
      *
      * @param table  target table name
      * @param values column-to-value map
@@ -140,7 +140,7 @@ public class PostgresGrammar implements Grammar
         String placeholders = columns.stream().map(c -> "?").collect(Collectors.joining(", "));
 
         String sql = "INSERT INTO " + quoteTable(table)
-                + " (" + cols + ") VALUES (" + placeholders + ") RETURNING id";
+                + " (" + cols + ") VALUES (" + placeholders + ")";
 
         return new InsertResult(sql, bindings);
     }
@@ -298,6 +298,6 @@ public class PostgresGrammar implements Grammar
             return identifier;
         }
         SqlIdentifier.requireIdentifier(identifier);
-        return "\"" + identifier + "\"";
+        return "\"" + identifier.toLowerCase() + "\"";
     }
 }

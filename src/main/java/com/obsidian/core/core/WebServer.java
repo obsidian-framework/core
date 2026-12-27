@@ -1,6 +1,7 @@
 package com.obsidian.core.core;
 
 import com.obsidian.core.error.ErrorHandler;
+import com.obsidian.core.http.StaticFileHandler;
 import com.obsidian.core.http.middleware.MiddlewareManager;
 import com.obsidian.core.livecomponents.http.LiveComponentsScriptRoute;
 import com.obsidian.core.livecomponents.http.ObsidianFlowScriptRoute;
@@ -36,7 +37,6 @@ public class WebServer
     {
         ipAddress("0.0.0.0");
         port(Obsidian.getWebPort());
-        staticFiles.location("/");
 
         logger.info("Loading WebSocket handlers...");
         WebSocketLoader.registerWebSockets();
@@ -51,6 +51,11 @@ public class WebServer
 
         exception(Exception.class, (e, req, res) -> {
             res.body(ErrorHandler.handle(e, req, res));
+        });
+
+        StaticFileHandler staticFileHandler = new StaticFileHandler();
+        before((req, res) -> {
+            if (staticFileHandler.serve(req, res)) halt();
         });
 
         before((req, res) ->
@@ -80,15 +85,13 @@ public class WebServer
         ControllerLoader.loadControllers();
 
         init();
-        after((req, res) -> SessionMiddleware.clear());
-
-        after((req, res) -> SessionMiddleware.clear());
-
         afterAfter((req, res) -> {
             try {
                 MiddlewareManager.executeAfter(new Class[0], req, res);
             } catch (Exception e) {
                 logger.error("After middleware error: {}", e.getMessage());
+            } finally {
+                SessionMiddleware.clear();
             }
         });
 

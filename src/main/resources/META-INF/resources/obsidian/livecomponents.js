@@ -265,13 +265,29 @@ class ObsidianComponents {
      * - live:poll="5000" - Poll every 5000ms
      * - live:poll="5s" - Poll every 5 seconds
      * - live:poll="2m" - Poll every 2 minutes
-     * - live:poll.5s="refreshData" - Poll and call specific action
+     * - live:poll.5s="refreshData" - Poll every 5 seconds and call a specific action
+     * - live:poll="5s" live:poll.action="refreshData" - Same, explicit form
+     *
+     * A tick is skipped while the component root carries [live:poll-pause],
+     * so templates can pause polling during edition: {% if editing %}live:poll-pause{% endif %}
      *
      * @param {Element} element - Component root element
      * @param {string} componentId - Component identifier
      */
     attachPolling(element, componentId) {
-        const pollAttr = element.getAttribute('live:poll');
+        let pollAttr = element.getAttribute('live:poll');
+        let action = null;
+
+        for (const attr of element.attributes) {
+            if (attr.name.startsWith('live:poll.') && !attr.name.includes('live:poll.class')) {
+                action = attr.value;
+                if (!pollAttr) {
+                    pollAttr = attr.name.substring('live:poll.'.length);
+                }
+                break;
+            }
+        }
+
         if (!pollAttr) return;
 
         let interval = parseInt(pollAttr);
@@ -280,34 +296,28 @@ class ObsidianComponents {
         } else if (pollAttr.endsWith('m')) {
             interval = parseInt(pollAttr) * 60000;
         }
-
-        let action = null;
-        for (let attr of element.attributes) {
-            if (attr.name.startsWith('live:poll.') && !attr.name.includes('live:poll.class')) {
-                action = attr.value;
-                break;
-            }
-        }
+        if (!interval || interval < 500) return;
 
         const component = this.components.get(componentId);
-        if (component) {
-            if (component.pollInterval) {
-                clearInterval(component.pollInterval);
+        if (!component) return;
+
+        if (component.pollInterval) {
+            clearInterval(component.pollInterval);
+        }
+
+        const intervalId = setInterval(() => {
+            const current = this.components.get(componentId);
+            if (!current || !document.contains(current.element)) {
+                clearInterval(intervalId);
+                return;
             }
 
-            component.pollInterval = setInterval(() => {
-                if (!document.contains(element)) {
-                    clearInterval(component.pollInterval);
-                    return;
-                }
+            if (current.element.hasAttribute('live:poll-pause')) return;
 
-                if (action) {
-                    this.call(componentId, action);
-                } else {
-                    this.call(componentId, '__refresh');
-                }
-            }, interval);
-        }
+            this.call(componentId, action || '__refresh');
+        }, interval);
+
+        component.pollInterval = intervalId;
     }
 
     /**
